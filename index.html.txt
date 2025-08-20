@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overlay Tournoi d'Échecs</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: transparent;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .tournament-header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 15px 40px;
+            border-radius: 25px;
+            border: 2px solid #4a90e2;
+            box-shadow: 0 8px 32px rgba(74, 144, 226, 0.3);
+            z-index: 100;
+        }
+
+        .tournament-title {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .games-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 30px;
+            padding: 120px 40px 40px;
+            height: 100%;
+            width: 100%;
+        }
+
+        .game-panel {
+            background: linear-gradient(145deg, #2a2a3e, #1e1e2e);
+            border-radius: 20px;
+            border: 3px solid transparent;
+            background-clip: padding-box;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .game-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, #4a90e2, #7b68ee, #50c878, #ffa500);
+            border-radius: 20px;
+            z-index: -1;
+            padding: 3px;
+            background-clip: content-box;
+        }
+
+        .game-panel:nth-child(1) { border-color: #4a90e2; }
+        .game-panel:nth-child(2) { border-color: #7b68ee; }
+        .game-panel:nth-child(3) { border-color: #50c878; }
+        .game-panel:nth-child(4) { border-color: #ffa500; }
+
+        .game-header {
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .game-title {
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .players-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .player {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+        .player-name {
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .player-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .white-piece { background: #f8f8f8; }
+        .black-piece { background: #2c2c2c; }
+
+        .vs-separator {
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 700;
+            margin: 0 20px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .game-content {
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+        }
+
+        .chessboard-placeholder {
+            width: 280px;
+            height: 280px;
+            background: linear-gradient(45deg, #f0d9b5, #b58863);
+            border: 4px solid #8b4513;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chessboard-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+
+        .chess-square {
+            position: relative;
+        }
+
+        .chess-square:nth-child(odd) { background: #f0d9b5; }
+        .chess-square:nth-child(even) { background: #b58863; }
+
+        .game-status {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-text {
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .game-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+        }
+
+        .live-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #ff4444;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .editable {
+            cursor: text;
+            transition: all 0.3s ease;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .editable:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .editable:focus {
+            outline: none;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid #4a90e2;
+        }
+    </style>
+</head>
+<body>
+    <div class="tournament-header">
+        <div class="tournament-title" contenteditable="true">🏆 TOURNOI D'ÉCHECS EN DIRECT</div>
+    </div>
+
+    <div class="games-container">
+        <!-- Partie 1 -->
+        <div class="game-panel">
+            <div class="live-indicator">🔴 LIVE</div>
+            <div class="game-header">
+                <div class="game-title editable" contenteditable="true">Partie 1 - Quart de Finale</div>
+                <div class="players-info">
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur A</div>
+                        <div class="player-color white-piece"></div>
+                    </div>
+                    <div class="vs-separator">VS</div>
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur B</div>
+                        <div class="player-color black-piece"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="chessboard-placeholder">
+                    <div class="chessboard-grid">
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                    </div>
+                </div>
+                <div class="game-status">
+                    <div class="status-text editable" contenteditable="true">En cours - Coup 12</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Partie 2 -->
+        <div class="game-panel">
+            <div class="live-indicator">🔴 LIVE</div>
+            <div class="game-header">
+                <div class="game-title editable" contenteditable="true">Partie 2 - Quart de Finale</div>
+                <div class="players-info">
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur C</div>
+                        <div class="player-color white-piece"></div>
+                    </div>
+                    <div class="vs-separator">VS</div>
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur D</div>
+                        <div class="player-color black-piece"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="chessboard-placeholder">
+                    <div class="chessboard-grid">
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                    </div>
+                </div>
+                <div class="game-status">
+                    <div class="status-text editable" contenteditable="true">En cours - Coup 8</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Partie 3 -->
+        <div class="game-panel">
+            <div class="live-indicator">🔴 LIVE</div>
+            <div class="game-header">
+                <div class="game-title editable" contenteditable="true">Partie 3 - Quart de Finale</div>
+                <div class="players-info">
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur E</div>
+                        <div class="player-color white-piece"></div>
+                    </div>
+                    <div class="vs-separator">VS</div>
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur F</div>
+                        <div class="player-color black-piece"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="chessboard-placeholder">
+                    <div class="chessboard-grid">
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                    </div>
+                </div>
+                <div class="game-status">
+                    <div class="status-text editable" contenteditable="true">En cours - Coup 15</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Partie 4 -->
+        <div class="game-panel">
+            <div class="live-indicator">🔴 LIVE</div>
+            <div class="game-header">
+                <div class="game-title editable" contenteditable="true">Partie 4 - Quart de Finale</div>
+                <div class="players-info">
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur G</div>
+                        <div class="player-color white-piece"></div>
+                    </div>
+                    <div class="vs-separator">VS</div>
+                    <div class="player">
+                        <div class="player-name editable" contenteditable="true">Joueur H</div>
+                        <div class="player-color black-piece"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="chessboard-placeholder">
+                    <div class="chessboard-grid">
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                        <div class="chess-square"></div>
+                    </div>
+                </div>
+                <div class="game-status">
+                    <div class="status-text editable" contenteditable="true">En cours - Coup 6</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Gestion des éléments éditables
+        document.querySelectorAll('.editable').forEach(element => {
+            element.addEventListener('blur', function() {
+                // Sauvegarde automatique dans une variable globale
+                if (!window.overlayData) {
+                    window.overlayData = {};
+                }
+                window.overlayData[this.className] = this.textContent;
+            });
+
+            element.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    this.blur();
+                    e.preventDefault();
+                }
+            });
+        });
+
+        // Fonction pour sauvegarder la configuration
+        function saveConfiguration() {
+            const config = {};
+            document.querySelectorAll('.editable').forEach((element, index) => {
+                config[`element_${index}`] = element.textContent;
+            });
+            console.log('Configuration sauvegardée:', config);
+            // Ici vous pouvez ajouter la logique pour sauvegarder en local ou sur un serveur
+        }
+
+        // Fonction pour charger une configuration
+        function loadConfiguration(config) {
+            const editables = document.querySelectorAll('.editable');
+            Object.keys(config).forEach((key, index) => {
+                if (editables[index]) {
+                    editables[index].textContent = config[key];
+                }
+            });
+        }
+
+        // Animation de l'indicateur LIVE
+        setInterval(() => {
+            document.querySelectorAll('.live-indicator').forEach(indicator => {
+                indicator.style.opacity = indicator.style.opacity === '0.5' ? '1' : '0.5';
+            });
+        }, 1000);
+
+        console.log('Overlay d\'échecs initialisé. Cliquez sur les textes pour les modifier.');
+    </script>
+</body>
+</html>
